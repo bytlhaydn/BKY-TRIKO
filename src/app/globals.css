@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/* ===========================================================================
+   BKY TRİKO — MARKA TANIMLARI
+
+   Sitenin tüm rengi ve tipografisi buradan gelir. Hiçbir bileşende sabit
+   renk kodu yoktur; marka değişikliği için yalnızca bu blok düzenlenir.
+
+   Yeşil tonlar logodan alınmıştır (public/images/logo.jpeg → #189048).
+   Sayfa zemini beyaz değil, açık yeşil; yüzeyler aynı yeşilin giderek
+   koyulaşan kademeleri.
+
+   Tüm metin/zemin eşleşmeleri WCAG AA eşiğinde doğrulandı (gövde metni
+   ≥4.5:1, arayüz sınırları ve büyük öğeler ≥3:1).
+
+   Site tek tema (açık) olarak tasarlandı: koyu tema, moda vitrinlerinde
+   ürün fotoğraflarının renk algısını bozuyor.
+   =========================================================================== */
+
+@theme {
+  /* --- Marka yeşilleri --- */
+  /* Kimlik rengi: logo, ikon, dekoratif vurgular. Beyaz metin taşımaz. */
+  --color-brand: #189048;
+  /* Buton zemini ve bağlantılar. Beyaz metinle 6.61:1. */
+  --color-brand-dark: #0f6b36;
+  /* Açık yeşil yüzey üzerindeki metin. */
+  --color-brand-deep: #0a4f28;
+  /* Yumuşak yeşil yüzey (bilgi kutuları, seçili durumlar). */
+  --color-brand-tint: #dcece1;
+
+  /* --- Yüzeyler --- */
+  /* Sayfa zemini: beyaz yerine açık yeşil. Üç kademe arasında yeterli fark
+     bırakıldı ki kartlar ve bölümler zeminden ayrışsın. */
+  --color-cream: #f1f7f2;
+  --color-shell: #e4efe7;
+  --color-linen: #d6e5da;
+
+  /* Dekoratif ayırıcılar */
+  --color-border: #c3d3c7;
+  /* Form alanı sınırları — arayüz öğesi olduğu için 3:1 gerekiyor */
+  --color-border-strong: #7c8d81;
+
+  /* --- Metin --- */
+  --color-ink: #16211b;
+  --color-ink-soft: #4c5a52;
+  /* En açık metin tonu. Alt bilgi zemininde (linen) de 4.5:1 eşiğini
+     geçebilmesi için diğer tonlardan biraz koyu tutuldu. */
+  --color-ink-muted: #55625b;
+
+  /* --- Vurgu --- */
+  /* İndirim rozeti, sepet sayacı, favori kalbi. Yeşilin yanında okunur
+     kalması için sıcak kırmızı seçildi. */
+  --color-accent: #b3403a;
+
+  /* --- Durum --- */
+  --color-success: #0f6b36;
+  --color-danger: #b3403a;
+  --color-warning: #8a5f17;
+
+  /* Başlıklar: logodaki geometrik harflerle uyumlu sans */
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /* Yalnızca hero başlığı: italik kesimi güçlü, editoryal vurgu için */
+  --font-hero: var(--font-playfair), Georgia, serif;
+  /* Gövde, form ve tablolar: küçük puntoda okunabilirliği yüksek */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 2px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Klavye ile gezinenler için görünür odak halkası */
+:focus-visible {
+  outline: 2px solid var(--color-brand-dark);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Saydam başlık (ana sayfanın en üstü)
+
+   Başlık hero fotoğrafının üzerine bindiğinde bağlantı ve ikonlar beyaza
+   döner. Her çocuğa ayrı sınıf vermek yerine tek yerde toplandı; böylece
+   yeni bir bağlantı eklendiğinde ayrıca uğraşmak gerekmiyor.
+
+   Arama paneli hariç tutuldu: o panelin kendi açık zemini var, içindeki
+   yazının beyaza dönmesi onu görünmez yapardı.
+   --------------------------------------------------------------------------- */
+
+header[data-transparent] a:not([data-search-panel] *),
+header[data-transparent] button:not([data-search-panel] *),
+header[data-transparent] span:not([data-search-panel] *) {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+header[data-transparent] a:not([data-search-panel] *):hover,
+header[data-transparent] button:not([data-search-panel] *):hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Duyuru şeridi saydam başlıkta kendi zeminini bırakır; yoksa fotoğrafın
+   üstünde ayrı bir renk bloğu gibi duruyor. */
+header[data-transparent] [data-announcement] {
+  background-color: transparent;
+}
+
+/* Sepet sayacı her durumda okunur kalmalı */
+header[data-transparent] [data-cart-count] {
+  background-color: var(--color-accent);
+  color: #ffffff;
+}
+
+@layer base {
+  /* Başlıklar serif iken varsayılan ağırlıkta yeterince yoğun duruyordu.
+     Sans aynı puntoda daha ince ve geniş göründüğü için başlıklara ağırlık
+     ve hafif negatif harf aralığı veriyoruz.
+
+     Eleman seçicisi olduğu için Tailwind'in font-medium / font-semibold gibi
+     sınıfları bunu ezmeye devam eder. */
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Form alanlarına daha belirgin sınır: ince gri çerçeveler düşük kontrastta
+   kayboluyor ve alanın tıklanabilir olduğu anlaşılmıyor. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  border-color: var(--color-border-strong);
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    margin-inline: auto;
+    max-width: 80rem;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+
+  /* Bölüm başlıkları */
+  .eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+}

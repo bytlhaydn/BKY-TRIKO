@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="BKY Triko">
+  <defs>
+    <pattern id="knit" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 10 Q5 0 10 10 T20 10" fill="none" stroke="#d9cfc0" stroke-width="1.5"/>
+      <path d="M0 20 Q5 10 10 20 T20 20" fill="none" stroke="#d9cfc0" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="800" fill="#f2ece3"/>
+  <rect width="600" height="800" fill="url(#knit)"/>
+  <text x="300" y="410" text-anchor="middle" font-family="Georgia, serif" font-size="46" fill="#8a7a66" letter-spacing="6">BKY</text>
+  <text x="300" y="450" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#a1907a" letter-spacing="10">TRIKO</text>
+</svg>

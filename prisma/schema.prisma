@@ -1,0 +1,465 @@
+// BKY Triko - veritabanı şeması
+// Dokümantasyon: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enum'lar
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING // ödeme bekleniyor
+  PAID // ödeme alındı
+  PREPARING // hazırlanıyor
+  SHIPPED // kargoya verildi
+  DELIVERED // teslim edildi
+  CANCELLED // iptal
+  REFUNDED // iade edildi
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE // yüzde indirim
+  FIXED // sabit tutar indirimi
+}
+
+enum InvoiceType {
+  INDIVIDUAL // bireysel (TCKN)
+  CORPORATE // kurumsal (VKN + vergi dairesi)
+}
+
+enum ShipmentStatus {
+  PENDING
+  CREATED
+  IN_TRANSIT
+  DELIVERED
+  RETURNED
+  FAILED
+}
+
+enum InvoiceStatus {
+  PENDING
+  ISSUED
+  FAILED
+  CANCELLED
+}
+
+// ---------------------------------------------------------------------------
+// Kullanıcı & adres
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String?
+  name          String
+  phone         String?
+  role          Role      @default(CUSTOMER)
+  emailVerified DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  addresses Address[]
+  orders    Order[]
+  favorites Favorite[]
+  cart      Cart?
+
+  @@index([role])
+}
+
+model Address {
+  id           String  @id @default(cuid())
+  userId       String
+  title        String // "Ev", "İş"
+  fullName     String
+  phone        String
+  city         String // il
+  district     String // ilçe
+  neighborhood String? // mahalle
+  addressLine  String
+  postalCode   String?
+  isDefault    Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Şifre sıfırlama ve e-posta doğrulama token'ları
+model VerificationToken {
+  identifier String // e-posta
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Katalog
+// ---------------------------------------------------------------------------
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  imageUrl    String?
+  parentId    String?
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@index([slug])
+}
+
+model Product {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  categoryId  String?
+
+  /// Varyantta priceOverride yoksa geçerli olan fiyat
+  basePrice Decimal  @db.Decimal(10, 2)
+  /// Üstü çizili gösterilecek eski fiyat (indirim vurgusu)
+  comparePrice Decimal? @db.Decimal(10, 2)
+
+  // Triko ürünlerine özel bilgiler
+  material          String? // "%70 Yün, %30 Akrilik"
+  careInstructions  String? // yıkama talimatı
+  modelInfo         String? // "Model 1.75 boyunda, M beden giymektedir"
+
+  isActive   Boolean @default(true)
+  isFeatured Boolean @default(false)
+
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  category   Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images     ProductImage[]
+  variants   ProductVariant[]
+  favorites  Favorite[]
+
+  @@index([categoryId])
+  @@index([slug])
+  @@index([isActive, isFeatured])
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+/// Beden × renk kombinasyonu. Stok bu seviyede tutulur.
+model ProductVariant {
+  id        String @id @default(cuid())
+  productId String
+  size      String // S, M, L, XL, STD
+  color     String // "Ekru", "Antrasit"
+  colorHex  String? // renk swatch'ı için "#EDE6D6"
+  sku       String @unique
+  stock     Int    @default(0)
+
+  /// Doluysa ürünün basePrice'ı yerine bu fiyat kullanılır
+  priceOverride Decimal? @db.Decimal(10, 2)
+
+  isActive Boolean @default(true)
+
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([productId, size, color])
+  @@index([productId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Sepet
+// ---------------------------------------------------------------------------
+
+/// Üye sepeti userId ile, misafir sepeti çerezdeki sessionId ile bağlanır.
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  sessionId String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  variantId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@index([cartId])
+}
+
+// ---------------------------------------------------------------------------
+// Kupon
+// ---------------------------------------------------------------------------
+
+model Coupon {
+  id   String       @id @default(cuid())
+  code String       @unique
+  type DiscountType
+  /// PERCENTAGE ise 10 = %10, FIXED ise 100 = 100 TL
+  value Decimal     @db.Decimal(10, 2)
+
+  minOrderAmount Decimal? @db.Decimal(10, 2)
+  /// Yüzde indirimde uygulanacak üst sınır
+  maxDiscount    Decimal? @db.Decimal(10, 2)
+
+  usageLimit   Int? // toplam kullanım hakkı
+  usedCount    Int  @default(0)
+  perUserLimit Int? // kullanıcı başına hak
+
+  startsAt DateTime?
+  endsAt   DateTime?
+  isActive Boolean   @default(true)
+
+  createdAt DateTime @default(now())
+  orders    Order[]
+
+  @@index([code])
+}
+
+// ---------------------------------------------------------------------------
+// Sipariş
+// ---------------------------------------------------------------------------
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique
+  userId      String? // misafir siparişinde null
+  email       String
+  phone       String
+  status      OrderStatus @default(PENDING)
+
+  subtotal       Decimal @db.Decimal(10, 2)
+  discountAmount Decimal @default(0) @db.Decimal(10, 2)
+  shippingCost   Decimal @default(0) @db.Decimal(10, 2)
+  total          Decimal @db.Decimal(10, 2)
+
+  couponId   String?
+  couponCode String? // kupon silinse de kayıtta kalsın
+
+  // --- Teslimat adresi (sipariş anındaki hali sabitlenir) ---
+  shippingFullName   String
+  shippingPhone      String
+  shippingCity       String
+  shippingDistrict   String
+  shippingAddress    String
+  shippingPostalCode String?
+
+  // --- Fatura bilgileri ---
+  invoiceType    InvoiceType @default(INDIVIDUAL)
+  billingSameAsShipping Boolean @default(true)
+  billingFullName String?
+  billingAddress  String?
+  billingCity     String?
+  billingDistrict String?
+  identityNumber  String? // TCKN (bireysel)
+  taxNumber       String? // VKN (kurumsal)
+  taxOffice       String? // vergi dairesi
+  companyName     String?
+
+  customerNote String?
+  adminNote    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  coupon   Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items    OrderItem[]
+  payment  Payment?
+  shipment Shipment?
+  invoice  Invoice?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([orderNumber])
+}
+
+/// Ürün adı/fiyatı sipariş anında kopyalanır; katalog değişse de sipariş bozulmaz.
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  variantId String?
+
+  productName  String
+  variantSize  String
+  variantColor String
+  sku          String
+  imageUrl     String?
+
+  unitPrice  Decimal @db.Decimal(10, 2)
+  quantity   Int
+  totalPrice Decimal @db.Decimal(10, 2)
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+// ---------------------------------------------------------------------------
+// Ödeme / kargo / fatura
+// ---------------------------------------------------------------------------
+
+model Payment {
+  id      String        @id @default(cuid())
+  orderId String        @unique
+  provider String       @default("iyzico")
+  status  PaymentStatus @default(PENDING)
+
+  amount         Decimal @db.Decimal(10, 2)
+  refundedAmount Decimal @default(0) @db.Decimal(10, 2)
+
+  /// iyzico conversationId - istek/yanıt eşleştirmesi
+  conversationId String  @unique
+  /// iyzico paymentId - iade işlemleri için gerekli
+  paymentId      String?
+  /// 3D Secure akışında dönen token
+  paymentToken   String?
+
+  installment  Int     @default(1)
+  cardFamily   String?
+  cardLastFour String?
+  errorCode    String?
+  errorMessage String?
+
+  /// Sağlayıcıdan dönen ham yanıt - uyuşmazlık durumunda kanıt
+  rawResponse Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  paidAt    DateTime?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([paymentId])
+}
+
+model Shipment {
+  id      String         @id @default(cuid())
+  orderId String         @unique
+  carrier String // "aras", "yurtici", "mng", "manual"
+  status  ShipmentStatus @default(PENDING)
+
+  trackingNumber String?
+  trackingUrl    String?
+  /// Kargo firmasının kendi gönderi anahtarı
+  externalId     String?
+
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+
+  rawResponse Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id       String        @id @default(cuid())
+  orderId  String        @unique
+  provider String // "parasut", "bizimhesap", "manual"
+  status   InvoiceStatus @default(PENDING)
+
+  externalId    String?
+  invoiceNumber String?
+  pdfUrl        String?
+  issuedAt      DateTime?
+
+  errorMessage String?
+  rawResponse  Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// İçerik & ayarlar
+// ---------------------------------------------------------------------------
+
+model Banner {
+  id        String   @id @default(cuid())
+  title     String?
+  subtitle  String?
+  imageUrl  String
+  linkUrl   String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+/// Kargo ücreti, ücretsiz kargo limiti gibi tek satırlık ayarlar
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
