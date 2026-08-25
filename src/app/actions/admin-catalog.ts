@@ -191,6 +191,9 @@ const ALLOWED_SETTING_KEYS = [
   "default_shipping_cost",
   "store_phone",
   "store_email",
+  "store_legal_name",
+  "store_address",
+  "store_tax_id",
 ] as const;
 
 export async function saveSettings(

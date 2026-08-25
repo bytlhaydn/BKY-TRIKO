@@ -51,7 +51,7 @@ export async function requireAuth(callbackPath?: string) {
 /** Admin değilse ana sayfaya atar. Panelin tüm sayfaları bunu çağırır. */
 export async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user) redirect("/giris?devam=/yonetim");
+  if (!user) redirect("/yonetim/giris");
   if (user.role !== "ADMIN") redirect("/");
   return user;
 }

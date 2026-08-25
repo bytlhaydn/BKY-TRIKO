@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { sendMail, passwordResetMail } from "@/lib/mail";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export type ResetFormState = {
   error?: string;
@@ -52,6 +53,15 @@ export async function requestPasswordReset(
     success:
       "Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu kontrol edin.",
   };
+
+  // IP ve e-posta başına ayrı limit: biri hem tek bir kurbanı e-posta
+  // bombardımanına tutmayı hem de farklı adresleri denemeyi zorlaştırır.
+  // Limit aşılsa bile yanıt genericSuccess ile aynı - aksi halde limitin
+  // kendisi hesap varlığını sızdırır.
+  const ip = await getClientIp();
+  const ipOk = checkRateLimit(`pwreset-ip:${ip}`, 5, 60 * 60 * 1000);
+  const emailOk = checkRateLimit(`pwreset-email:${email}`, 3, 60 * 60 * 1000);
+  if (!ipOk || !emailOk) return genericSuccess;
 
   const user = await prisma.user.findUnique({
     where: { email },

@@ -111,6 +111,42 @@ export function AdminSettingsForm({
         </div>
       </section>
 
+      <section className="mt-6 border border-border bg-shell p-5">
+        <h2 className="text-sm font-medium text-ink">Firma Bilgileri</h2>
+        <p className="mt-1 text-xs text-ink-muted">
+          İletişim sayfası ve yasal metinlerdeki (sözleşme, KVKK) firma
+          bilgileri buradan doldurulur.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="sm:col-span-2">
+            <span className="text-sm text-ink-soft">Firma Ünvanı</span>
+            <input
+              name="store_legal_name"
+              defaultValue={values.store_legal_name ?? ""}
+              className={inputClass}
+            />
+          </label>
+
+          <label className="sm:col-span-2">
+            <span className="text-sm text-ink-soft">Açık Adres</span>
+            <input
+              name="store_address"
+              defaultValue={values.store_address ?? ""}
+              className={inputClass}
+            />
+          </label>
+
+          <label>
+            <span className="text-sm text-ink-soft">MERSİS / Vergi No</span>
+            <input
+              name="store_tax_id"
+              defaultValue={values.store_tax_id ?? ""}
+              className={inputClass}
+            />
+          </label>
+        </div>
+      </section>
+
       <button
         type="submit"
         disabled={isPending}

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 
+import { getCompanyInfo } from "@/lib/settings";
 import { ContentPage, Section } from "@/components/content-page";
 
 export const metadata: Metadata = {
   title: "Gizlilik Politikası ve KVKK Aydınlatma Metni",
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const company = await getCompanyInfo();
+
   return (
     <ContentPage
       title="Gizlilik Politikası ve KVKK Aydınlatma Metni"
@@ -15,10 +18,10 @@ export default function PrivacyPage() {
     >
       <Section heading="Veri Sorumlusu">
         <p>
-          [Firma ünvanı] (&quot;BKY Triko&quot;) olarak kişisel verilerinizi veri
-          sorumlusu sıfatıyla işliyoruz.
+          {company.legalName} (&quot;BKY Triko&quot;) olarak kişisel verilerinizi
+          veri sorumlusu sıfatıyla işliyoruz.
           <br />
-          Adres: [Açık adres] · E-posta: [E-posta]
+          Adres: {company.address} · E-posta: {company.email}
         </p>
       </Section>
 
@@ -65,8 +68,8 @@ export default function PrivacyPage() {
         <p>
           KVKK m.11 uyarınca; verilerinizin işlenip işlenmediğini öğrenme,
           düzeltilmesini veya silinmesini isteme, işlenmesine itiraz etme ve
-          zararınızın giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi
-          [E-posta] adresine iletebilirsiniz.
+          zararınızın giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi{" "}
+          {company.email} adresine iletebilirsiniz.
         </p>
       </Section>
 

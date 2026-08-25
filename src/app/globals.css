@@ -142,6 +142,15 @@ textarea {
   border-color: var(--color-border-strong);
 }
 
+/* Arama kutusu: panel açılırken input'a programatik focus() çağrılıyor,
+   bu da tarayıcının genel :focus-visible halkasını (yukarıda) input'un
+   kendi kenarlığının birkaç piksel içinde gösterip iç içe iki kutu
+   görüntüsü yaratıyordu. Halka onun yerine dış çerçevede (search-box.tsx
+   içindeki focus-within stiliyle) gösteriliyor. */
+[data-search-panel] input:focus-visible {
+  outline: none;
+}
+
 @layer components {
   .container-page {
     width: 100%;

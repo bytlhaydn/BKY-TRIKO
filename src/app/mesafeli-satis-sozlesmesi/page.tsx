@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getCompanyInfo } from "@/lib/settings";
 import { ContentPage, Section } from "@/components/content-page";
 
 export const metadata: Metadata = {
@@ -7,7 +8,9 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function DistanceSalesPage() {
+export default async function DistanceSalesPage() {
+  const company = await getCompanyInfo();
+
   return (
     <ContentPage
       title="Mesafeli Satış Sözleşmesi"
@@ -18,15 +21,15 @@ export default function DistanceSalesPage() {
         <p>
           <strong className="text-ink">SATICI</strong>
           <br />
-          Ünvan: [Firma ünvanı]
+          Ünvan: {company.legalName}
           <br />
-          Adres: [Açık adres]
+          Adres: {company.address}
           <br />
-          Telefon: [Telefon]
+          Telefon: {company.phone}
           <br />
-          E-posta: [E-posta]
+          E-posta: {company.email}
           <br />
-          MERSİS / Vergi No: [Numara]
+          MERSİS / Vergi No: {company.taxId}
         </p>
         <p>
           <strong className="text-ink">ALICI</strong>

@@ -2,6 +2,8 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
+import { formatPrice } from "@/lib/money";
+
 /**
  * E-posta gönderimi.
  *
@@ -110,6 +112,131 @@ export function mailLayout(title: string, body: string) {
     </div>
   </div>
 </div>`.trim();
+}
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+export type OrderMailItem = {
+  productName: string;
+  variantSize: string;
+  variantColor: string;
+  quantity: number;
+  totalPrice: unknown;
+};
+
+export type OrderMailData = {
+  orderNumber: string;
+  items: OrderMailItem[];
+  subtotal: unknown;
+  discountAmount: unknown;
+  shippingCost: unknown;
+  total: unknown;
+  shippingFullName: string;
+  shippingAddress: string;
+  shippingDistrict: string;
+  shippingCity: string;
+};
+
+function orderItemsRows(items: OrderMailItem[]) {
+  return items
+    .map(
+      (item) => `
+<tr>
+  <td style="padding:8px 0;border-bottom:1px solid #e4efe7;font-size:13px;color:#16211b">
+    ${item.productName}
+    <div style="font-size:11px;color:#5f6d65">${item.variantSize} · ${item.variantColor} · ${item.quantity} adet</div>
+  </td>
+  <td style="padding:8px 0;border-bottom:1px solid #e4efe7;font-size:13px;color:#16211b;text-align:right;white-space:nowrap">
+    ${formatPrice(item.totalPrice)}
+  </td>
+</tr>`,
+    )
+    .join("");
+}
+
+function orderSummaryRow(label: string, value: string, strong = false) {
+  const weight = strong ? "font-weight:700" : "";
+  return `
+<tr>
+  <td style="padding:4px 0;font-size:13px;color:#4c5a52;${weight}">${label}</td>
+  <td style="padding:4px 0;font-size:13px;color:#16211b;text-align:right;${weight}">${value}</td>
+</tr>`;
+}
+
+/** Ödeme onaylandığında gönderilen sipariş özeti. */
+export function orderConfirmationMail(order: OrderMailData) {
+  const orderUrl = `${siteUrl}/siparis/${order.orderNumber}`;
+  const discount = Number(order.discountAmount ?? 0);
+
+  return mailLayout(
+    "Siparişiniz alındı",
+    `
+<p style="margin:0 0 16px;font-size:14px;line-height:1.6">
+  <strong>#${order.orderNumber}</strong> numaralı siparişinizin ödemesi alındı,
+  hazırlanmaya başlanacak.
+</p>
+
+<table style="width:100%;border-collapse:collapse;margin:0 0 16px">
+  ${orderItemsRows(order.items)}
+</table>
+
+<table style="width:100%;border-collapse:collapse;margin:0 0 20px">
+  ${orderSummaryRow("Ara toplam", formatPrice(order.subtotal))}
+  ${discount > 0 ? orderSummaryRow("İndirim", `-${formatPrice(discount)}`) : ""}
+  ${orderSummaryRow("Kargo", Number(order.shippingCost) > 0 ? formatPrice(order.shippingCost) : "Ücretsiz")}
+  ${orderSummaryRow("Toplam", formatPrice(order.total), true)}
+</table>
+
+<p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#16211b">Teslimat Adresi</p>
+<p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#4c5a52">
+  ${order.shippingFullName}<br>
+  ${order.shippingAddress}<br>
+  ${order.shippingDistrict} / ${order.shippingCity}
+</p>
+
+<p style="margin:0 0 20px">
+  <a href="${orderUrl}" style="display:inline-block;background:#0f6b36;color:#ffffff;padding:12px 24px;text-decoration:none;font-size:14px;font-weight:600">
+    Siparişimi Görüntüle
+  </a>
+</p>`,
+  );
+}
+
+const CARRIER_LABELS: Record<string, string> = {
+  aras: "Aras Kargo",
+  yurtici: "Yurtiçi Kargo",
+  mng: "MNG Kargo",
+  ptt: "PTT Kargo",
+};
+
+/** Kargoya verildiğinde gönderilen takip bilgisi. */
+export function orderShippedMail(order: {
+  orderNumber: string;
+  carrier: string;
+  trackingNumber: string;
+  trackingUrl: string | null;
+}) {
+  const orderUrl = `${siteUrl}/siparis/${order.orderNumber}`;
+  const carrierLabel = CARRIER_LABELS[order.carrier] ?? order.carrier;
+
+  return mailLayout(
+    "Siparişiniz kargoya verildi",
+    `
+<p style="margin:0 0 16px;font-size:14px;line-height:1.6">
+  <strong>#${order.orderNumber}</strong> numaralı siparişiniz ${carrierLabel} ile
+  yola çıktı.
+</p>
+<p style="margin:0 0 4px;font-size:13px;color:#4c5a52">Takip numarası</p>
+<p style="margin:0 0 20px;font-size:15px;font-weight:600;color:#16211b">${order.trackingNumber}</p>
+<p style="margin:0 0 12px">
+  <a href="${order.trackingUrl ?? orderUrl}" style="display:inline-block;background:#0f6b36;color:#ffffff;padding:12px 24px;text-decoration:none;font-size:14px;font-weight:600">
+    Kargomu Takip Et
+  </a>
+</p>
+<p style="margin:0;font-size:12px;color:#5f6d65">
+  Sipariş detayları: <a href="${orderUrl}" style="color:#0f6b36">${orderUrl}</a>
+</p>`,
+  );
 }
 
 /** Şifre sıfırlama bağlantısı. */

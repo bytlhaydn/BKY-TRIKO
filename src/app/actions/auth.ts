@@ -8,6 +8,7 @@ import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { mergeGuestCartIntoUser } from "@/lib/cart";
 import { loginSchema, registerSchema } from "@/lib/validations";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export type AuthFormState = {
   error?: string;
@@ -37,6 +38,12 @@ export async function loginAction(
       fieldErrors[key] ??= issue.message;
     }
     return { fieldErrors };
+  }
+
+  // IP başına 10 deneme / 10 dakika: şifre denemesi script'lenemesin.
+  const ip = await getClientIp();
+  if (!checkRateLimit(`login:${ip}`, 10, 10 * 60 * 1000)) {
+    return { error: "Çok fazla başarısız deneme. Lütfen birkaç dakika sonra tekrar deneyin." };
   }
 
   const target = safeRedirectPath(formData.get("devam"));

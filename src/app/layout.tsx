@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Plus_Jakarta_Sans, Inter, Playfair_Display } from "next/font/google";
 
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { ToastViewport } from "@/components/toast-viewport";
 import "./globals.css";
 
 // Türkçe karakterler (ğ, ş, ı, İ) latin-ext alt kümesinde; eksik olursa
@@ -49,7 +51,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Yönetim paneli kendi arayüzünü kuruyor; mağaza header/footer'ı orada
+  // görünmemeli. proxy.ts /yonetim isteklerine bu header'ı ekliyor - pathname
+  // sunucu bileşenlerine başka türlü ulaşmıyor.
+  const isAdminArea = (await headers()).get("x-admin-area") === "1";
+
   // data-scroll-behavior: yumuşak kaydırma bizim tercihimiz. Next.js rota
   // geçişlerinde bunun kapatılmasını öneriyor; bilerek açık bıraktığımızı
   // belirterek uyarıyı susturuyoruz.
@@ -60,9 +67,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${jakarta.variable} ${inter.variable} ${playfair.variable} h-full`}
     >
       <body className="flex min-h-full flex-col bg-cream text-ink">
-        <SiteHeader />
+        {!isAdminArea && <SiteHeader />}
         <main className="flex-1">{children}</main>
-        <SiteFooter />
+        {!isAdminArea && <SiteFooter />}
+        <ToastViewport />
       </body>
     </html>
   );

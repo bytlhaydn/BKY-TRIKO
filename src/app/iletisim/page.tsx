@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, Phone } from "lucide-react";
 
-import { getSettings } from "@/lib/settings";
+import { getCompanyInfo } from "@/lib/settings";
 import { ContentPage, Section } from "@/components/content-page";
 
 export const metadata: Metadata = {
@@ -10,9 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactPage() {
-  const settings = await getSettings();
-  const phone = settings.get("store_phone") ?? "[Telefon]";
-  const email = settings.get("store_email") ?? "[E-posta]";
+  const { phone, email, address } = await getCompanyInfo();
 
   return (
     <ContentPage
@@ -51,7 +49,7 @@ export default async function ContactPage() {
           <div>
             <h2 className="text-sm font-medium text-ink">Adres</h2>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-              [Açık adres]
+              {address}
             </p>
           </div>
         </div>

@@ -10,7 +10,13 @@ import { SearchBox } from "@/components/search-box";
 
 type Category = { id: string; name: string; slug: string };
 
-export function MobileNav({ categories }: { categories: Category[] }) {
+export function MobileNav({
+  categories,
+  isAdmin = false,
+}: {
+  categories: Category[];
+  isAdmin?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -103,10 +109,10 @@ export function MobileNav({ categories }: { categories: Category[] }) {
 
             <div className="border-t border-border p-5">
               <Link
-                href="/hesabim"
+                href={isAdmin ? "/yonetim" : "/hesabim"}
                 className="block rounded px-3 py-2.5 text-sm text-ink-soft hover:bg-shell"
               >
-                Hesabım
+                {isAdmin ? "Yönetim Paneli" : "Hesabım"}
               </Link>
               <Link
                 href="/siparis-takip"

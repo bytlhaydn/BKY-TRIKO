@@ -10,8 +10,27 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = ["/yonetim", "/hesabim"];
 
+// Yönetim panelinin kendi giriş sayfası; korumaya takılırsa kendine
+// yönlendirip sonsuz döngü yaratır.
+const ADMIN_LOGIN_PATH = "/yonetim/giris";
+
+/**
+ * /yonetim altındaki isteklere x-admin-area header'ı ekler; root layout
+ * bunu okuyup mağaza header/footer'ını (SiteHeader/SiteFooter) gizler.
+ * Panel kendi arayüzünü kuruyor, müşteri vitrini üstte görünmemeli.
+ */
+function withAdminAreaHeader(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith("/yonetim")) return NextResponse.next();
+
+  const headers = new Headers(request.headers);
+  headers.set("x-admin-area", "1");
+  return NextResponse.next({ request: { headers } });
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === ADMIN_LOGIN_PATH) return withAdminAreaHeader(request);
 
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -24,12 +43,13 @@ export function proxy(request: NextRequest) {
     request.cookies.has("__Secure-authjs.session-token");
 
   if (!hasSessionCookie) {
-    const loginUrl = new URL("/giris", request.url);
+    const isAdminArea = pathname === "/yonetim" || pathname.startsWith("/yonetim/");
+    const loginUrl = new URL(isAdminArea ? ADMIN_LOGIN_PATH : "/giris", request.url);
     loginUrl.searchParams.set("devam", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  return withAdminAreaHeader(request);
 }
 
 export const config = {

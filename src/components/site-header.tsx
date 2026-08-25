@@ -1,24 +1,37 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingBag, User } from "lucide-react";
+import { Heart, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { getCartItemCount } from "@/lib/cart";
+import { getCart, calculateCartTotals } from "@/lib/cart";
 import { getCurrentUser } from "@/lib/dal";
 import { MobileNav } from "@/components/mobile-nav";
 import { SearchBox } from "@/components/search-box";
 import { HeaderShell } from "@/components/header-shell";
+import { MiniCart, type MiniCartLine } from "@/components/mini-cart";
 
 export async function SiteHeader() {
-  const [categories, cartCount, user] = await Promise.all([
+  const [categories, cart, user] = await Promise.all([
     prisma.category.findMany({
       where: { isActive: true, parentId: null },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, slug: true },
     }),
-    getCartItemCount(),
+    getCart(),
     getCurrentUser(),
   ]);
+
+  const { lines, subtotal, itemCount } = calculateCartTotals(cart);
+  const miniCartLines: MiniCartLine[] = lines.map(({ item, lineTotal }) => ({
+    itemId: item.id,
+    productName: item.variant.product.name,
+    productSlug: item.variant.product.slug,
+    size: item.variant.size,
+    color: item.variant.color,
+    imageUrl: item.variant.product.images[0]?.url ?? null,
+    quantity: item.quantity,
+    lineTotal,
+  }));
 
   return (
     <HeaderShell>
@@ -35,7 +48,7 @@ export async function SiteHeader() {
 
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <MobileNav categories={categories} />
+          <MobileNav categories={categories} isAdmin={user?.role === "ADMIN"} />
 
           <Link href="/" className="flex items-center gap-2.5" aria-label="BKY Triko ana sayfa">
             <Image
@@ -81,34 +94,24 @@ export async function SiteHeader() {
           </div>
 
           <Link
-            href={user ? "/hesabim" : "/giris"}
+            href={user ? (user.role === "ADMIN" ? "/yonetim" : "/hesabim") : "/giris"}
             className="rounded p-2 text-ink-soft transition-colors hover:bg-shell hover:text-ink"
-            aria-label={user ? "Hesabım" : "Giriş yap"}
+            aria-label={user ? (user.role === "ADMIN" ? "Yönetim Paneli" : "Hesabım") : "Giriş yap"}
           >
             <User className="size-5" strokeWidth={1.5} />
           </Link>
 
-          <Link
-            href="/hesabim/favoriler"
-            className="hidden rounded p-2 text-ink-soft transition-colors hover:bg-shell hover:text-ink sm:block"
-            aria-label="Favorilerim"
-          >
-            <Heart className="size-5" strokeWidth={1.5} />
-          </Link>
+          {user?.role !== "ADMIN" && (
+            <Link
+              href="/hesabim/favoriler"
+              className="hidden rounded p-2 text-ink-soft transition-colors hover:bg-shell hover:text-ink sm:block"
+              aria-label="Favorilerim"
+            >
+              <Heart className="size-5" strokeWidth={1.5} />
+            </Link>
+          )}
 
-          <Link
-            href="/sepet"
-            className="relative rounded p-2 text-ink-soft transition-colors hover:bg-shell hover:text-ink"
-            aria-label={`Sepetim (${cartCount} ürün)`}
-          >
-            <ShoppingBag className="size-5" strokeWidth={1.5} />
-            {cartCount > 0 && (
-              <span data-cart-count
-                className="absolute -right-0.5 -top-0.5 flex size-[18px] items-center justify-center rounded-full bg-accent text-[0.625rem] font-medium text-white">
-                {cartCount > 9 ? "9+" : cartCount}
-              </span>
-            )}
-          </Link>
+          <MiniCart lines={miniCartLines} itemCount={itemCount} subtotal={subtotal} />
         </div>
       </div>
     </HeaderShell>

@@ -8,10 +8,14 @@ import {
   getProductBySlug,
   getRelatedProducts,
 } from "@/lib/products";
+import { getProductReviews } from "@/lib/reviews";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductPurchasePanel } from "@/components/product-purchase-panel";
 import { ProductCard } from "@/components/product-card";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ProductReviews } from "@/components/product-reviews";
+import { StarRating } from "@/components/star-rating";
+import { RecentlyViewed } from "@/components/recently-viewed";
 
 export async function generateMetadata({
   params,
@@ -38,9 +42,10 @@ export default async function ProductPage({ params }: PageProps<"/urun/[slug]">)
 
   if (!product) notFound();
 
-  const [related, favoriteIds] = await Promise.all([
+  const [related, favoriteIds, reviewData] = await Promise.all([
     getRelatedProducts(product.category?.slug, product.id),
     getFavoriteProductIds(),
+    getProductReviews(product.id),
   ]);
 
   const details = [
@@ -90,6 +95,15 @@ export default async function ProductPage({ params }: PageProps<"/urun/[slug]">)
             {product.name}
           </h1>
 
+          {reviewData.reviewCount > 0 && (
+            <div className="mt-2 flex items-center gap-2">
+              <StarRating rating={reviewData.averageRating} size="size-3.5" />
+              <span className="text-xs text-ink-muted">
+                {reviewData.averageRating.toFixed(1)} · {reviewData.reviewCount} değerlendirme
+              </span>
+            </div>
+          )}
+
           <ProductPurchasePanel
             variants={product.variants}
             basePrice={product.basePrice}
@@ -127,6 +141,15 @@ export default async function ProductPage({ params }: PageProps<"/urun/[slug]">)
         </div>
       </div>
 
+      <ProductReviews
+        productId={product.id}
+        reviews={reviewData.reviews}
+        averageRating={reviewData.averageRating}
+        reviewCount={reviewData.reviewCount}
+        ownReview={reviewData.ownReview}
+        isLoggedIn={reviewData.isLoggedIn}
+      />
+
       {related.length > 0 && (
         <section className="mt-20">
           <h2 className="font-display text-2xl text-ink">Benzer Ürünler</h2>
@@ -137,6 +160,15 @@ export default async function ProductPage({ params }: PageProps<"/urun/[slug]">)
           </div>
         </section>
       )}
+
+      <RecentlyViewed
+        current={{
+          slug: product.slug,
+          name: product.name,
+          price: product.basePrice,
+          imageUrl: product.images[0]?.url ?? null,
+        }}
+      />
     </div>
   );
 }

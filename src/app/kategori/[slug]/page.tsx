@@ -2,21 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { getProducts, type ProductSort } from "@/lib/products";
+import { getProducts, getFilterOptions } from "@/lib/products";
 import { ProductListing } from "@/components/product-listing";
-
-const VALID_SORTS: ProductSort[] = ["yeni", "artan-fiyat", "azalan-fiyat"];
-
-function parseSort(value: string | undefined): ProductSort {
-  return VALID_SORTS.includes(value as ProductSort)
-    ? (value as ProductSort)
-    : "yeni";
-}
-
-function parsePage(value: string | undefined): number {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
-}
+import { parseListingParams } from "@/lib/listing-params";
 
 export async function generateMetadata({
   params,
@@ -50,14 +38,13 @@ export default async function CategoryPage({
 
   if (!category) notFound();
 
-  const sort = parseSort(
-    Array.isArray(query.sirala) ? query.sirala[0] : query.sirala,
-  );
-  const page = parsePage(
-    Array.isArray(query.sayfa) ? query.sayfa[0] : query.sayfa,
-  );
+  const { sort, page, sizes, colors, minPrice, maxPrice, minPriceRaw, maxPriceRaw } =
+    parseListingParams(query);
 
-  const result = await getProducts({ categorySlug: category.slug, sort, page });
+  const [result, filterOptions] = await Promise.all([
+    getProducts({ categorySlug: category.slug, sort, page, sizes, colors, minPrice, maxPrice }),
+    getFilterOptions(category.slug),
+  ]);
 
   return (
     <ProductListing
@@ -69,6 +56,11 @@ export default async function CategoryPage({
       pageCount={result.pageCount}
       sort={sort}
       basePath={`/kategori/${category.slug}`}
+      filterOptions={filterOptions}
+      activeSizes={sizes}
+      activeColors={colors}
+      minPrice={minPriceRaw}
+      maxPrice={maxPriceRaw}
     />
   );
 }

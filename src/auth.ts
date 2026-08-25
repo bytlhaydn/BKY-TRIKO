@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validations";
+import "@/lib/env";
 
 /**
  * Kullanıcı bulunamadığında da bcrypt.compare çalıştırmak için sabit hash.

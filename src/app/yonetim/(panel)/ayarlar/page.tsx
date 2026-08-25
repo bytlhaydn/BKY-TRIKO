@@ -12,7 +12,7 @@ export default async function AdminSettingsPage() {
     <div>
       <h1 className="font-display text-2xl text-ink">Ayarlar</h1>
       <p className="mt-1 text-sm text-ink-muted">
-        Kargo ve iletişim bilgileri.
+        Kargo, iletişim ve firma bilgileri.
       </p>
 
       {!isPaymentConfigured() && (

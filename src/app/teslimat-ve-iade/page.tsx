@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getCompanyInfo } from "@/lib/settings";
 import { ContentPage, Section } from "@/components/content-page";
 
 export const metadata: Metadata = {
@@ -7,7 +8,9 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function PreInformationPage() {
+export default async function PreInformationPage() {
+  const company = await getCompanyInfo();
+
   return (
     <ContentPage
       title="Ön Bilgilendirme Formu"
@@ -16,11 +19,11 @@ export default function PreInformationPage() {
     >
       <Section heading="Satıcı Bilgileri">
         <p>
-          Ünvan: [Firma ünvanı]
+          Ünvan: {company.legalName}
           <br />
-          Adres: [Açık adres]
+          Adres: {company.address}
           <br />
-          Telefon: [Telefon] · E-posta: [E-posta]
+          Telefon: {company.phone} · E-posta: {company.email}
         </p>
       </Section>
 
@@ -55,7 +58,7 @@ export default function PreInformationPage() {
           etiketleri sökülmemiş ve yeniden satılabilir durumda olması gerekir.
         </p>
         <p>
-          Cayma bildirimini [E-posta] adresine iletebilirsiniz. İade onaylandıktan
+          Cayma bildirimini {company.email} adresine iletebilirsiniz. İade onaylandıktan
           sonra ödemeniz 14 gün içinde kartınıza iade edilir.
         </p>
       </Section>
@@ -72,7 +75,7 @@ export default function PreInformationPage() {
 
       <Section heading="Şikâyet ve İtiraz">
         <p>
-          Talep ve şikâyetlerinizi [E-posta] adresine iletebilir; çözüme
+          Talep ve şikâyetlerinizi {company.email} adresine iletebilir; çözüme
           ulaşılamaması halinde Tüketici Hakem Heyeti ve Tüketici Mahkemelerine
           başvurabilirsiniz.
         </p>

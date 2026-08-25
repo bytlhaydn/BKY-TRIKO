@@ -70,7 +70,7 @@ export function SearchBox({
   }
 
   const field = (
-    <div className="flex flex-1 items-center gap-2 border border-border-strong bg-cream px-3">
+    <div className="flex flex-1 items-center gap-2 border border-border-strong bg-cream px-3 focus-within:border-brand-dark focus-within:ring-1 focus-within:ring-brand-dark">
       <Search className="size-4 shrink-0 text-ink-muted" strokeWidth={1.5} />
       <input
         ref={inputRef}

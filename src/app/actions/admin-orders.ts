@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
 import { getPaymentProvider } from "@/lib/payment";
 import { toNumber, toKurus, fromKurus } from "@/lib/money";
+import { sendMail, orderShippedMail } from "@/lib/mail";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
 export type AdminActionResult = { ok: boolean; message?: string };
@@ -112,9 +113,11 @@ export async function saveTrackingInfo(
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { orderNumber: true },
+    select: { orderNumber: true, email: true },
   });
   if (!order) return { ok: false, message: "Sipariş bulunamadı." };
+
+  const trackingUrl = trackingUrlFor(cleanCarrier, cleanTracking);
 
   await prisma.shipment.upsert({
     where: { orderId },
@@ -122,15 +125,26 @@ export async function saveTrackingInfo(
       orderId,
       carrier: cleanCarrier,
       trackingNumber: cleanTracking,
-      trackingUrl: trackingUrlFor(cleanCarrier, cleanTracking),
+      trackingUrl,
       status: "IN_TRANSIT",
       shippedAt: new Date(),
     },
     update: {
       carrier: cleanCarrier,
       trackingNumber: cleanTracking,
-      trackingUrl: trackingUrlFor(cleanCarrier, cleanTracking),
+      trackingUrl,
     },
+  });
+
+  await sendMail({
+    to: order.email,
+    subject: `Siparişiniz kargoya verildi - #${order.orderNumber}`,
+    html: orderShippedMail({
+      orderNumber: order.orderNumber,
+      carrier: cleanCarrier,
+      trackingNumber: cleanTracking,
+      trackingUrl,
+    }),
   });
 
   revalidatePath(`/yonetim/siparisler/${order.orderNumber}`);

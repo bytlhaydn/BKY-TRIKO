@@ -5,6 +5,7 @@ import { getPaymentProvider } from "@/lib/payment";
 import { releaseOrderStock } from "@/app/actions/checkout";
 import { CART_COOKIE } from "@/lib/cart";
 import { ORDER_ACCESS_COOKIE } from "@/lib/orders";
+import { sendMail, orderConfirmationMail } from "@/lib/mail";
 
 /**
  * iyzico, ödeme bitince kullanıcının tarayıcısını buraya POST ile yönlendirir.
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
           status: true,
           couponId: true,
           userId: true,
+          email: true,
         },
       },
     },
@@ -112,6 +114,7 @@ export async function POST(request: NextRequest) {
   });
 
   await clearCustomerCart(request, order.userId);
+  await sendOrderConfirmationMail(order.id, order.email);
 
   const response = redirectTo(`/siparis/${order.orderNumber}`);
   response.cookies.delete(CART_COOKIE);
@@ -142,6 +145,46 @@ async function clearCustomerCart(request: NextRequest, userId: string | null) {
   if (conditions.length === 0) return;
 
   await prisma.cart.deleteMany({ where: { OR: conditions } });
+}
+
+/**
+ * Ödeme onay e-postası gönderir.
+ *
+ * Best-effort: gönderim başarısız olsa da sipariş zaten PAID durumunda,
+ * müşteriyi hata sayfasına atmaya gerek yok - sendMail() zaten hatayı
+ * yutup false döner.
+ */
+async function sendOrderConfirmationMail(orderId: string, email: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      orderNumber: true,
+      subtotal: true,
+      discountAmount: true,
+      shippingCost: true,
+      total: true,
+      shippingFullName: true,
+      shippingAddress: true,
+      shippingDistrict: true,
+      shippingCity: true,
+      items: {
+        select: {
+          productName: true,
+          variantSize: true,
+          variantColor: true,
+          quantity: true,
+          totalPrice: true,
+        },
+      },
+    },
+  });
+  if (!order) return;
+
+  await sendMail({
+    to: email,
+    subject: `Siparişiniz alındı - #${order.orderNumber}`,
+    html: orderConfirmationMail(order),
+  });
 }
 
 /** Kullanıcı ödeme sayfasından geri dönerse GET ile gelebilir. */

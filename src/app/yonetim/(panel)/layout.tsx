@@ -6,11 +6,13 @@ import {
   ShoppingCart,
   Tags,
   Ticket,
+  MessageSquareText,
   Settings,
   LogOut,
   Store,
 } from "lucide-react";
 
+import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
 import { logoutAction } from "@/app/actions/auth";
 
@@ -20,6 +22,7 @@ const NAV_ITEMS = [
   { href: "/yonetim/urunler", label: "Ürünler", icon: Package },
   { href: "/yonetim/kategoriler", label: "Kategoriler", icon: Tags },
   { href: "/yonetim/kuponlar", label: "Kuponlar", icon: Ticket },
+  { href: "/yonetim/yorumlar", label: "Yorumlar", icon: MessageSquareText },
   { href: "/yonetim/ayarlar", label: "Ayarlar", icon: Settings },
 ];
 
@@ -28,6 +31,7 @@ export default async function AdminLayout({
 }: LayoutProps<"/yonetim">) {
   // Asıl yetki kontrolü burada; proxy.ts yalnızca iyimser yönlendirme yapar.
   const admin = await requireAdmin();
+  const pendingReviewCount = await prisma.review.count({ where: { isApproved: false } });
 
   return (
     <div className="flex min-h-screen bg-cream">
@@ -58,6 +62,11 @@ export default async function AdminLayout({
                 >
                   <item.icon className="size-4" strokeWidth={1.5} />
                   {item.label}
+                  {item.href === "/yonetim/yorumlar" && pendingReviewCount > 0 && (
+                    <span className="ml-auto flex size-5 items-center justify-center rounded-full bg-accent text-[0.65rem] font-medium text-white">
+                      {pendingReviewCount > 9 ? "9+" : pendingReviewCount}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}

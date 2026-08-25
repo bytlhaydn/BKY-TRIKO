@@ -35,6 +35,23 @@ export async function getShippingSettings() {
   };
 }
 
+/**
+ * Yasal metinlerde (sözleşme, KVKK, ön bilgilendirme) ve iletişim sayfasında
+ * tekrar eden firma bilgileri. Ayarlar'dan doldurulmamışsa köşeli parantezli
+ * placeholder'a düşer - ContentPage'deki "şablon metin" uyarısı bu yüzden var.
+ */
+export async function getCompanyInfo() {
+  const settings = await getSettings();
+
+  return {
+    legalName: settings.get("store_legal_name") || "[Firma ünvanı]",
+    address: settings.get("store_address") || "[Açık adres]",
+    phone: settings.get("store_phone") || "[Telefon]",
+    email: settings.get("store_email") || "[E-posta]",
+    taxId: settings.get("store_tax_id") || "[Numara]",
+  };
+}
+
 /** Ara toplama göre kargo ücretini hesaplar. */
 export function shippingCostFor(
   subtotal: number,

@@ -199,6 +199,12 @@ export const couponSchema = z
 // Sepet & sipariş
 // ---------------------------------------------------------------------------
 
+export const reviewSchema = z.object({
+  productId: z.string().min(1),
+  rating: z.coerce.number().int().min(1, "Puan seçin").max(5),
+  comment: z.string().trim().max(1000, "Yorum en fazla 1000 karakter olabilir").optional(),
+});
+
 export const addToCartSchema = z.object({
   variantId: z.string().min(1),
   quantity: z.coerce

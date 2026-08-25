@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getCompanyInfo } from "@/lib/settings";
 import { ContentPage, Section } from "@/components/content-page";
 
 export const metadata: Metadata = {
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
     "BKY Triko iade ve değişim koşulları, 14 gün içinde koşulsuz iade hakkı.",
 };
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
+  const company = await getCompanyInfo();
+
   return (
     <ContentPage
       title="İade ve Değişim"
@@ -35,7 +38,7 @@ export default function ReturnsPage() {
       <Section heading="Nasıl İade Ederim?">
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>
-            [E-posta] adresine sipariş numaranız ve iade etmek istediğiniz ürünü
+            {company.email} adresine sipariş numaranız ve iade etmek istediğiniz ürünü
             belirterek yazın.
           </li>
           <li>Size iade kodu ve yönlendirme iletilecektir.</li>

@@ -97,13 +97,6 @@ export async function getOrCreateCart() {
 
 export type CartWithItems = NonNullable<Awaited<ReturnType<typeof getCart>>>;
 
-/** Sepetteki toplam ürün adedi - header rozetinde gösterilir. */
-export async function getCartItemCount() {
-  const cart = await getCart();
-  if (!cart) return 0;
-  return cart.items.reduce((total, item) => total + item.quantity, 0);
-}
-
 /** Bir satırın birim fiyatı: varyant fiyatı varsa o, yoksa ürün fiyatı. */
 export function unitPriceOf(item: CartWithItems["items"][number]) {
   return item.variant.priceOverride ?? item.variant.product.basePrice;

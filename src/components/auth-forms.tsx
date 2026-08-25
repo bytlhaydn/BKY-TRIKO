@@ -87,7 +87,14 @@ function FormError({ message }: { message?: string }) {
   );
 }
 
-export function LoginForm({ devam }: { devam: string }) {
+export function LoginForm({
+  devam,
+  hideRegisterLink = false,
+}: {
+  devam: string;
+  /** Yönetim girişinde müşteri üyeliğine yönlendiren linkler anlamsız. */
+  hideRegisterLink?: boolean;
+}) {
   const [state, formAction] = useActionState(loginAction, initialState);
 
   return (
@@ -125,12 +132,14 @@ export function LoginForm({ devam }: { devam: string }) {
 
       <SubmitButton label="Giriş Yap" />
 
-      <p className="text-center text-sm text-ink-soft">
-        Hesabınız yok mu?{" "}
-        <Link href="/kayit" className="text-ink underline underline-offset-4">
-          Üye olun
-        </Link>
-      </p>
+      {!hideRegisterLink && (
+        <p className="text-center text-sm text-ink-soft">
+          Hesabınız yok mu?{" "}
+          <Link href="/kayit" className="text-ink underline underline-offset-4">
+            Üye olun
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

@@ -110,8 +110,38 @@ export async function getProducts(options: {
   sort?: ProductSort;
   page?: number;
   perPage?: number;
+  sizes?: string[];
+  colors?: string[];
+  minPrice?: number;
+  maxPrice?: number;
 } = {}) {
-  const { categorySlug, search, sort = "yeni", page = 1, perPage = 12 } = options;
+  const {
+    categorySlug,
+    search,
+    sort = "yeni",
+    page = 1,
+    perPage = 12,
+    sizes = [],
+    colors = [],
+    minPrice,
+    maxPrice,
+  } = options;
+
+  // Beden ve renk birbirinden bağımsız facet: "M ve Yeşil" seçilince ürünün
+  // M olan BİR varyantı ve Yeşil olan BAŞKA bir varyantı olması yeterli,
+  // aynı satırda ikisi birden olması şart değil. Bu yüzden iki ayrı
+  // `variants.some` koşulu var - aynı where objesinde `variants` anahtarını
+  // iki kez yazmak birbirini ezerdi, o yüzden AND dizisinde tutuluyor.
+  const andConditions = [
+    ...(sizes.length > 0
+      ? [{ variants: { some: { isActive: true, size: { in: sizes } } } }]
+      : []),
+    ...(colors.length > 0
+      ? [{ variants: { some: { isActive: true, color: { in: colors } } } }]
+      : []),
+    ...(minPrice !== undefined ? [{ basePrice: { gte: minPrice } }] : []),
+    ...(maxPrice !== undefined ? [{ basePrice: { lte: maxPrice } }] : []),
+  ];
 
   const where = {
     isActive: true,
@@ -124,6 +154,7 @@ export async function getProducts(options: {
           ],
         }
       : {}),
+    ...(andConditions.length > 0 ? { AND: andConditions } : {}),
   };
 
   const [products, total] = await Promise.all([
@@ -144,6 +175,27 @@ export async function getProducts(options: {
     perPage,
     pageCount: Math.max(1, Math.ceil(total / perPage)),
   };
+}
+
+/** Filtre panelinde gösterilecek seçenekler: mevcut kataloğa göre değişir. */
+export async function getFilterOptions(categorySlug?: string) {
+  const variants = await prisma.productVariant.findMany({
+    where: {
+      isActive: true,
+      product: {
+        isActive: true,
+        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+      },
+    },
+    select: { size: true, color: true, colorHex: true },
+  });
+
+  const sizes = Array.from(new Set(variants.map((v) => v.size))).sort();
+  const colors = Array.from(
+    new Map(variants.map((v) => [v.color, { name: v.color, hex: v.colorHex }])).values(),
+  );
+
+  return { sizes, colors };
 }
 
 export async function getProductBySlug(slug: string) {

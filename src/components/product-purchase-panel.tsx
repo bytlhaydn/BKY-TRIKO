@@ -2,11 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, ShoppingBag } from "lucide-react";
+import { Loader2, ShoppingBag } from "lucide-react";
 
 import { addToCart } from "@/app/actions/cart";
 import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { useToastStore } from "@/lib/toast-store";
+import { SizeGuide } from "@/components/size-guide";
 
 export type PanelVariant = {
   id: string;
@@ -39,10 +41,7 @@ export function ProductPurchasePanel({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [sizeError, setSizeError] = useState<string | null>(null);
 
   const colors = useMemo(
     () =>
@@ -82,21 +81,23 @@ export function ProductPurchasePanel({
   function handleColorChange(color: string) {
     setSelectedColor(color);
     setSelectedSize(null); // renk değişince beden seçimi geçersiz
-    setFeedback(null);
+    setSizeError(null);
   }
+
+  const showToast = useToastStore((state) => state.show);
 
   function handleAddToCart() {
     if (!selectedVariant) {
-      setFeedback({ type: "error", message: "Lütfen beden seçin." });
+      setSizeError("Lütfen beden seçin.");
       return;
     }
 
     startTransition(async () => {
       const result = await addToCart(selectedVariant.id, 1);
-      setFeedback({
-        type: result.ok ? "success" : "error",
-        message: result.message ?? (result.ok ? "Sepete eklendi." : "Bir hata oluştu."),
-      });
+      showToast(
+        result.message ?? (result.ok ? "Sepete eklendi." : "Bir hata oluştu."),
+        result.ok ? "success" : "error",
+      );
       if (result.ok) router.refresh();
     });
   }
@@ -151,7 +152,10 @@ export function ProductPurchasePanel({
 
       {/* --- Beden --- */}
       <fieldset className="mt-7">
-        <legend className="eyebrow">Beden</legend>
+        <div className="flex items-center justify-between">
+          <legend className="eyebrow">Beden</legend>
+          <SizeGuide />
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {sizesForColor.map((variant) => {
             const isSelected = variant.size === selectedSize;
@@ -164,7 +168,7 @@ export function ProductPurchasePanel({
                 disabled={disabled}
                 onClick={() => {
                   setSelectedSize(variant.size);
-                  setFeedback(null);
+                  setSizeError(null);
                 }}
                 aria-pressed={isSelected}
                 className={cn(
@@ -216,16 +220,9 @@ export function ProductPurchasePanel({
         )}
       </button>
 
-      {feedback && (
-        <p
-          role="status"
-          className={cn(
-            "mt-3 flex items-center gap-1.5 text-sm",
-            feedback.type === "success" ? "text-success" : "text-danger",
-          )}
-        >
-          {feedback.type === "success" && <Check className="size-4" />}
-          {feedback.message}
+      {sizeError && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {sizeError}
         </p>
       )}
     </div>
